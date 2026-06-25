@@ -1,0 +1,116 @@
+# 投研备考阅读助理 Agent —— 配置模板
+#
+# 用法：cp config.example.yaml config.yaml，然后按下面注释改成你自己的。
+# 真实的 config.yaml 已被 .gitignore 忽略，不会提交到仓库。
+# 所有路径建议用绝对路径，避免在不同目录运行时出错。
+
+# ---- 研究对象（改成你自己的标的）----
+stock_name: "示例标的"
+ticker: "000000.SZ"
+industry: "示例行业"
+
+# ---- Obsidian 资料位置（改成你自己的 Vault 路径）----
+obsidian_vault_path: "/path/to/your/Obsidian Vault"
+source_folder: "投研备考/示例标的/资料摘录"
+output_folder: "投研备考/示例标的/Agent输出"
+
+# ---- 写出方式 ----
+use_obsidian_api: false
+obsidian_api_url: "https://127.0.0.1:27124"
+
+# ---- 模型 ----
+# claude : 调用 Anthropic Claude API（需要在 .env 填 ANTHROPIC_API_KEY）
+# ollama : 调用本地 Ollama（无需任何 API Key，推荐）
+model_provider: "ollama"
+
+claude:
+  model: "claude-opus-4-8"
+
+ollama:
+  # 本地实际 ollama pull 下来的模型名
+  # 16GB 内存上 14b 是甜点位；嫌慢可退回 qwen2.5:7b。
+  model: "qwen2.5:14b"
+  # 默认就是 11434；也可在 .env 用 OLLAMA_API_URL 覆盖
+  url: "http://localhost:11434/api/generate"
+
+# ---- 处理选项 ----
+max_chunk_chars: 6000
+# 单份资料最大字符数（招股书等长文档自动截断到这里，避免统治上下文）
+max_doc_chars: 25000
+use_llm_classify: true
+generate_daily_update: true
+# 每日更新「首次/无历史记录」时的回看小时数（兜底）。正常按「上次成功跑到现在」自动取窗口。
+daily_update_lookback_hours: 48
+
+# ---- 公告抓取（巨潮资讯公开接口）----
+# tier3：全收；tier2：业绩类全收 + 经营类含关键词才收。
+# 下面只放几个示例，按你研究的产业链自行增删。
+announcements:
+  enabled: true
+  lookback_days: 2
+  output_subdir: "公告自动"
+  tier3_tickers:
+    - { code: "603986", name: "兆易创新" }
+    - { code: "688008", name: "澜起科技" }
+    # ... 按需补充你的「全收」公司
+  tier2_tickers:
+    - { code: "002371", name: "北方华创" }
+    - { code: "688012", name: "中微公司" }
+    # ... 按需补充你的「关键词过滤」公司
+  # tier 2 经营类公告关键词白名单
+  keywords:
+    - "存储"
+    - "DRAM"
+    - "NAND"
+    - "HBM"
+  # 业绩类公告关键词（命中即视为业绩类，tier2 也全收）
+  performance_keywords:
+    - "年度报告"
+    - "半年度报告"
+    - "一季度报告"
+    - "三季度报告"
+    - "业绩预告"
+    - "业绩快报"
+
+# ---- 财务数据（akshare，公开页面，免费；仅 A 股）----
+financial_data:
+  enabled: true
+  output_subdir: "财务自动"
+  periods: 12              # 拉最近 12 个报告期（约 3 年）
+  request_gap_sec: 1.0
+  companies:
+    - { code: "000000", name: "示例公司" }
+    # ... 按需补充
+
+# ---- 新闻 RSS 聚合（Google News，公开 RSS）----
+# 用途：覆盖未上市公司（巨潮没有它们的公告，公开新闻是仅有的合规渠道）
+# 注意：Google News 需要代理；shell 已设代理时不用动 proxy 字段
+news:
+  enabled: true
+  output_subdir: "新闻自动"
+  proxy: "http://127.0.0.1:7897"   # 没有代理就删掉这行
+  max_items_per_company: 20
+  request_gap_sec: 1.0
+  # 只保留最近 N 天内发布的新闻，挡掉 RSS 混进来的旧文。设 0 关闭过滤。
+  lookback_days: 7
+  companies:
+    - name: "示例公司"
+      aliases: ["Example", "000000"]
+      must_keywords: ["示例"]      # 标题/摘要必须命中其一，防误中
+      excludes: []                  # 命中任一就丢弃
+    # ... 按需补充
+
+# ---- 研报数据抽取（默认关闭）----
+# 本地小模型在中文金融数据结构化抽取上幻觉严重；想用请接 Claude API 或 14b+ 模型。
+report_extract:
+  enabled: false
+  output_subdir: "抽取数据"
+
+# ---- 供需测算（纯 Python 公式，依赖上面的抽取模块，默认关闭）----
+supply_demand:
+  enabled: false
+  output_filename: "07-供需测算.md"
+  # 单位产能投资（亿元/万片）：DRAM 12 寸约 5-10，按你研究的代际调
+  unit_investment_yi_per_wan: 8.0
+  # fab 总投资 / 设备订单 的比（设备占 fab 60-70%，倒数 1.4-1.7）
+  fab_total_to_equipment_ratio: 1.5

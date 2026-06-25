@@ -1,0 +1,31 @@
+#!/bin/bash
+# 给 Obsidian Shell commands / launchd 用的 wrapper：全部绝对路径，不依赖 PATH / venv activation。
+#
+# 用法：cp run.sh.example run.sh，把下面 PROJECT 改成你 clone 项目的绝对路径。
+# 真实的 run.sh 已被 .gitignore 忽略，不会提交。
+# 也可以直接在终端跑：bash run.sh / bash run.sh --only-fetch
+
+PROJECT="/path/to/research-reading-agent"
+PY="$PROJECT/.venv/bin/python"
+SCRIPT="$PROJECT/run_agent.py"
+
+cd "$PROJECT" || { echo "无法进入项目目录：$PROJECT" >&2; exit 1; }
+
+# 判断是否只抓公告（短任务不弹通知，避免噪音）
+is_only_fetch=0
+for arg in "$@"; do
+  [[ "$arg" == "--only-fetch" ]] && is_only_fetch=1
+done
+
+"$PY" "$SCRIPT" "$@"
+rc=$?
+
+if [ "$is_only_fetch" -eq 0 ]; then
+  if [ "$rc" -eq 0 ]; then
+    /usr/bin/osascript -e 'display notification "笔记已更新，可去 Obsidian 查看 Agent输出/" with title "research-reading-agent" subtitle "全部完成" sound name "Glass"' 2>/dev/null
+  else
+    /usr/bin/osascript -e 'display notification "看终端日志或 data/logs/" with title "research-reading-agent" subtitle "失败" sound name "Sosumi"' 2>/dev/null
+  fi
+fi
+
+exit $rc

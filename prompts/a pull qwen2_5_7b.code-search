@@ -1,0 +1,9 @@
+# Query: a pull qwen2.5:7b
+# ContextLines: 1
+
+1 result - 1 file
+
+research-reading-agent/README.md:
+  124  # 内存大一些可以用 7B（~5GB）/ 14B（~9GB）
+  125: ollama pull qwen2.5:7b
+  126  ollama pull qwen2.5:14b

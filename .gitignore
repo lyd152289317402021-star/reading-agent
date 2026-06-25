@@ -1,0 +1,12 @@
+.env
+# 含个人路径/标的策略的真实配置：用 *.example 做模板，真实文件不入库
+config.yaml
+run.sh
+__pycache__/
+.venv/
+# 运行产物 / 缓存 / 任何放进来的资料（含受版权的研报 PDF），整个目录不入库
+data/
+.DS_Store
+*.pyc
+.idea/
+.vscode/
